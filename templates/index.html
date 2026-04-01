@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>教育数据挖掘工具</title>
+<style>
+:root {
+  --bg: #f6f8fa;
+  --card: #ffffff;
+  --border: #e1e4e8;
+  --primary: #2563eb;
+  --primary-h: #1d4ed8;
+  --accent: #059669;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --danger: #dc2626;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+.container{max-width:960px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:1.6rem;font-weight:700;text-align:center;margin-bottom:4px}
+.subtitle{text-align:center;color:var(--muted);font-size:.92rem;margin-bottom:28px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{font-size:1.05rem;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.step-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;font-size:.75rem;font-weight:700;flex-shrink:0}
+.card-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.card-title-row h2{margin-bottom:0}
+.head-action{padding:2px 2px;font-size:.84rem;text-decoration:none}
+
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:36px 20px;text-align:center;cursor:pointer;transition:border-color .2s}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--primary)}
+.upload-zone p{color:var(--muted);font-size:.9rem}
+.upload-zone .icon{font-size:2rem;margin-bottom:6px;color:var(--muted)}
+#file-input{display:none}
+.file-name{margin-top:8px;font-weight:500;color:var(--accent)}
+
+.col-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 14px;margin:8px 0 12px}
+.col-grid label{font-size:.88rem;display:flex;align-items:center;gap:5px;cursor:pointer}
+.col-grid input[type=checkbox]{accent-color:var(--primary)}
+
+select,.slider-wrap{font-size:.88rem;padding:5px 8px;border:1px solid var(--border);border-radius:4px;background:#fff}
+select{cursor:pointer;min-width:160px}
+.field{margin-bottom:10px}
+.field-label{font-size:.85rem;font-weight:600;color:var(--muted);margin-bottom:3px}
+.slider-row{display:flex;align-items:center;gap:10px}
+.slider-row input[type=range]{flex:1}
+.slider-val{font-weight:600;min-width:38px;text-align:center;color:var(--primary)}
+
+.algo-list{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
+.algo-list label{font-size:.9rem;display:flex;align-items:center;gap:5px;cursor:pointer;background:var(--bg);padding:6px 12px;border-radius:6px;border:1px solid var(--border);transition:all .15s}
+.algo-list label:has(input:checked){background:#eff6ff;border-color:var(--primary)}
+.algo-desc{display:block;font-size:.76rem;color:var(--muted);margin-top:1px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 22px;border:none;border-radius:6px;font-size:.92rem;font-weight:600;cursor:pointer;transition:background .15s}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-h)}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{background:#047857}
+.btn-group{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+.notice{background:#fef3c7;border:1px solid #fbbf24;border-radius:6px;padding:8px 14px;font-size:.85rem;margin:8px 0}
+.error-msg{background:#fef2f2;border:1px solid #fca5a5;color:var(--danger);border-radius:6px;padding:8px 14px;font-size:.85rem;margin:8px 0}
+
+#results-area{display:none}
+.result-block{margin-bottom:18px}
+.result-block h3{font-size:.98rem;font-weight:600;color:var(--primary);margin-bottom:8px;border-bottom:2px solid var(--primary);padding-bottom:4px;display:inline-block}
+table{width:100%;border-collapse:collapse;font-size:.85rem;margin:8px 0 14px}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left}
+th{background:var(--bg);font-weight:600}
+tr:nth-child(even){background:#fafbfc}
+.chart-img{max-width:100%;border-radius:var(--radius);margin:10px 0}
+.formula{font-family:"Courier New",monospace;background:#f1f5f9;padding:6px 12px;border-radius:4px;font-size:.88rem;display:inline-block;margin:4px 0}
+.tag{display:inline-block;padding:1px 7px;border-radius:3px;font-size:.78rem;font-weight:600}
+.tag-pos{background:#d1fae5;color:#065f46}
+.tag-neg{background:#fee2e2;color:#991b1b}
+.tag-none{background:#f3f4f6;color:#6b7280}
+.sig-high{color:#b91c1c;font-weight:600}
+.sig-med{color:#c2410c;font-weight:600}
+.sig-low{color:#0369a1;font-weight:600}
+
+.spinner{display:inline-block;width:18px;height:18px;border:2.5px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:999;align-items:center;justify-content:center}
+.overlay.show{display:flex}
+.overlay-box{background:#fff;border-radius:12px;padding:32px 40px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.overlay-box .big-spinner{width:40px;height:40px;border:4px solid var(--primary);border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 14px}
+.col-count{font-size:.82rem;margin:4px 0 8px}
+.col-count.over{color:var(--danger);font-weight:600}
+.hidden{display:none}
+
+.qr-banner{display:none;position:fixed;right:20px;bottom:20px;z-index:998;width:276px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,.12);padding:10px}
+.qr-banner.closed{display:none !important}
+.qr-close{position:absolute;top:6px;right:6px;width:24px;height:24px;border:none;border-radius:50%;background:#f3f4f6;color:#4b5563;font-size:16px;line-height:1;cursor:pointer}
+.qr-close:hover{background:#e5e7eb}
+.qr-link{display:flex;justify-content:center;margin:6px 0 2px}
+.qr-link img{width:240px;height:240px;object-fit:contain;border:1px solid var(--border);border-radius:8px}
+.btn-mini{padding:8px 12px;font-size:.84rem;text-decoration:none}
+@media (min-width:1280px) and (min-height:700px){
+  .qr-banner{display:block}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>教育数据挖掘</h1>
+<brkk>
+    <div class="card" id="step1-card">
+    <div class="card-title-row">
+      <h2><span class="step-num">1</span> 上传 CSV 数据</h2>
+      <a class="head-action" href="./static/example.csv" download>下载示例数据</a>
+    </div>
+    <div class="upload-zone" id="upload-zone">
+      <div class="icon">&#128193;</div>
+      <p>点击或拖拽 CSV 文件到此处</p>
+      <input type="file" id="file-input" accept=".csv">
+    </div>
+    <div id="file-name" class="file-name hidden"></div>
+    <div id="upload-notice"></div>
+  </div>
+
+    <div class="card hidden" id="step2-card">
+    <h2><span class="step-num">2</span> 配置变量</h2>
+
+    <div id="col-limit-warn" class="notice hidden">
+      列数超过 15 列，请取消勾选部分列至 &le;15 列后才能提交分析。
+    </div>
+    <p class="col-count" id="col-count"></p>
+
+    <div class="field">
+      <div class="field-label">选择要使用的列（勾选保留）</div>
+      <div class="col-grid" id="col-grid"></div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">因变量（目标变量，必选）</div>
+      <select id="target-select"><option value="">-- 请选择 --</option></select>
+    </div>
+
+    <div class="field">
+      <div class="field-label">ID 列（可选，无意义序号列，分析时剔除）</div>
+      <select id="id-select"><option value="">-- 无 --</option></select>
+    </div>
+
+    <div class="field">
+      <div class="field-label">训练集比例</div>
+      <div class="slider-row">
+        <input type="range" id="ratio-slider" min="0.5" max="0.9" step="0.05" value="0.7">
+        <span class="slider-val" id="ratio-val">0.70</span>
+      </div>
+    </div>
+
+    <h2 style="margin-top:16px"><span class="step-num">3</span> 选择算法</h2>
+    <div class="algo-list">
+      <label><input type="checkbox" value="decision_tree" checked>
+        <span>Decision Tree<span class="algo-desc">max_depth=5, Gini</span></span></label>
+      <label><input type="checkbox" value="logistic_regression" checked>
+        <span>Logistic Regression<span class="algo-desc">max_iter=200</span></span></label>
+      <label><input type="checkbox" value="knn">
+        <span>KNN<span class="algo-desc">K=5, StandardScaler</span></span></label>
+      <label><input type="checkbox" value="naive_bayes">
+        <span>Naive Bayes<span class="algo-desc">GaussianNB</span></span></label>
+      <label><input type="checkbox" value="association_rules">
+        <span>Association Rules<span class="algo-desc">support≥0.1, conf≥0.6</span></span></label>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-primary" id="run-btn" disabled>运行分析</button>
+    </div>
+    <div id="config-error"></div>
+  </div>
+
+    <div id="results-area">
+    <div class="card">
+      <h2>数据概况</h2>
+      <div id="data-info"></div>
+    </div>
+
+    <div class="card" id="algo-results-card">
+      <h2>算法结果</h2>
+      <div id="algo-results"></div>
+    </div>
+
+    <div class="card" id="chart-card">
+      <h2>算法性能对比</h2>
+      <div id="comparison-chart"></div>
+    </div>
+
+    <div class="card" id="corr-card">
+      <h2>相关性分析</h2>
+      <div id="corr-results"></div>
+      <div id="corr-chart"></div>
+    </div>
+
+    <div class="card">
+      <div class="btn-group">
+        <button class="btn btn-accent" id="download-btn">下载 Word 报告 (.docx)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="qr-banner" id="qr-banner" aria-label="二维码与示例数据下载">
+  <button class="qr-close" id="qr-close" type="button" aria-label="关闭">&times;</button>
+  <a class="qr-link" href="./static/qrcode.png" target="_blank" rel="noopener noreferrer">
+    <img src="./static/qrcode.png" alt="二维码">
+  </a>
+</div>
+
+<div class="overlay" id="loading">
+  <div class="overlay-box">
+    <div class="big-spinner"></div>
+    <p>正在运行分析，请稍候…</p>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+let DATA_UID = null;
+let ALL_COLUMNS = [];
+let REPORT_FILE = null;
+
+const zone = $('#upload-zone');
+const fileInput = $('#file-input');
+
+zone.addEventListener('click', () => fileInput.click());
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+async function handleFile(file) {
+  if (!file.name.endsWith('.csv')) {
+    $('#upload-notice').innerHTML = '<div class="error-msg">请上传 .csv 文件</div>';
+    return;
+  }
+  $('#upload-notice').innerHTML = '';
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const res = await fetch('/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.error) { $('#upload-notice').innerHTML = `<div class="error-msg">${data.error}</div>`; return; }
+    DATA_UID = data.uid;
+    ALL_COLUMNS = data.columns;
+    $('#file-name').textContent = `${file.name} (${data.rows} 行, ${data.columns.length} 列)`;
+    $('#file-name').classList.remove('hidden');
+    if (data.truncated) {
+      $('#upload-notice').innerHTML = '<div class="notice">数据超过 1000 行，已自动截取前 1000 行。</div>';
+    }
+    buildConfig(data.columns);
+  } catch (err) {
+    $('#upload-notice').innerHTML = `<div class="error-msg">上传失败: ${err.message}</div>`;
+  }
+}
+
+function buildConfig(cols) {
+  const grid = $('#col-grid');
+  const targetSel = $('#target-select');
+  const idSel = $('#id-select');
+  grid.innerHTML = '';
+  targetSel.innerHTML = '<option value="">-- 请选择 --</option>';
+  idSel.innerHTML = '<option value="">-- 无 --</option>';
+
+  cols.forEach(c => {
+    const lbl = document.createElement('label');
+    lbl.innerHTML = `<input type="checkbox" checked value="${c}"> ${c}`;
+    grid.appendChild(lbl);
+
+    targetSel.innerHTML += `<option value="${c}">${c}</option>`;
+    idSel.innerHTML += `<option value="${c}">${c}</option>`;
+  });
+
+  grid.querySelectorAll('input').forEach(cb => cb.addEventListener('change', updateColCount));
+  updateColCount();
+  $('#step2-card').classList.remove('hidden');
+  validateForm();
+}
+
+function getSelectedCols() {
+  return [...$$('#col-grid input:checked')].map(cb => cb.value);
+}
+
+function updateColCount() {
+  const n = getSelectedCols().length;
+  const el = $('#col-count');
+  el.textContent = `已选 ${n} / ${ALL_COLUMNS.length} 列`;
+  if (n > 15) { el.classList.add('over'); $('#col-limit-warn').classList.remove('hidden'); }
+  else { el.classList.remove('over'); $('#col-limit-warn').classList.add('hidden'); }
+  validateForm();
+}
+
+$('#target-select').addEventListener('change', validateForm);
+$('#id-select').addEventListener('change', validateForm);
+$('#ratio-slider').addEventListener('input', () => {
+  $('#ratio-val').textContent = parseFloat($('#ratio-slider').value).toFixed(2);
+});
+$$('.algo-list input').forEach(cb => cb.addEventListener('change', validateForm));
+
+function validateForm() {
+  const cols = getSelectedCols();
+  const target = $('#target-select').value;
+  const algos = [...$$('.algo-list input:checked')];
+  const ok = cols.length <= 15 && cols.length >= 2 && target && algos.length > 0;
+  $('#run-btn').disabled = !ok;
+}
+
+$('#run-btn').addEventListener('click', runAnalysis);
+
+async function runAnalysis() {
+  const payload = {
+    uid: DATA_UID,
+    columns: getSelectedCols(),
+    target: $('#target-select').value,
+    id_col: $('#id-select').value || null,
+    algorithms: [...$$('.algo-list input:checked')].map(cb => cb.value),
+    train_ratio: parseFloat($('#ratio-slider').value),
+  };
+  $('#config-error').innerHTML = '';
+  $('#loading').classList.add('show');
+
+  try {
+    const res = await fetch('/analyze', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (data.error) { $('#config-error').innerHTML = `<div class="error-msg">${data.error}</div>`; return; }
+    renderResults(data);
+  } catch (err) {
+    $('#config-error').innerHTML = `<div class="error-msg">分析失败: ${err.message}</div>`;
+  } finally {
+    $('#loading').classList.remove('show');
+  }
+}
+
+function renderResults(data) {
+  $('#results-area').style.display = 'block';
+  REPORT_FILE = data.report_uid;
+
+    const di = data.data_info;
+  $('#data-info').innerHTML = `
+    <table><tr><th>行数</th><th>列数</th><th>因变量</th><th>ID列</th><th>训练比例</th></tr>
+    <tr><td>${di.rows}</td><td>${di.cols}</td><td>${di.target}</td><td>${di.id_col||'无'}</td><td>${di.train_ratio}</td></tr></table>
+    <p style="font-size:.85rem;color:var(--muted)">变量: ${di.columns.join(', ')}</p>`;
+
+    let html = '';
+  data.results.forEach(r => { html += renderAlgo(r); });
+  if (data.errors && data.errors.length) {
+    data.errors.forEach(e => { html += `<div class="error-msg">${e.algorithm}: ${e.error}</div>`; });
+  }
+  $('#algo-results').innerHTML = html;
+
+    if (data.comparison_chart) {
+    $('#comparison-chart').innerHTML = `<img class="chart-img" src="data:image/png;base64,${data.comparison_chart}" alt="comparison">`;
+    $('#chart-card').style.display = '';
+  } else { $('#chart-card').style.display = 'none'; }
+
+    if (data.correlation && data.correlation.length) {
+    let t = '<table><tr><th>Feature</th><th>Pearson r</th><th>p-value</th><th>Significance</th></tr>';
+    data.correlation.forEach(c => {
+      const cls = c.significance.includes('极其') ? 'sig-high' : c.significance.includes('高度') ? 'sig-med' : c.significance.includes('*') ? 'sig-low' : '';
+      t += `<tr><td>${c.feature}</td><td>${c.r}</td><td>${c.p_value}</td><td class="${cls}">${c.significance}</td></tr>`;
+    });
+    t += '</table>';
+    $('#corr-results').innerHTML = t;
+    $('#corr-card').style.display = '';
+  } else {
+    $('#corr-results').innerHTML = '<p style="color:var(--muted);font-size:.88rem">无数值型自变量可用于相关性分析。</p>';
+  }
+  if (data.correlation_chart) {
+    $('#corr-chart').innerHTML = `<img class="chart-img" src="data:image/png;base64,${data.correlation_chart}" alt="correlation">`;
+  } else { $('#corr-chart').innerHTML = ''; }
+
+    $('#results-area').scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderAlgo(r) {
+  let h = `<div class="result-block"><h3>${r.algorithm}</h3>`;
+  h += `<p style="font-size:.82rem;color:var(--muted)">Parameters: ${r.params}</p>`;
+
+    if (r.metrics) {
+    const m = r.metrics;
+    h += `<table><tr><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-score</th></tr>
+      <tr><td>${m.accuracy}</td><td>${m.precision}</td><td>${m.recall}</td><td>${m.f1}</td></tr></table>`;
+  }
+
+    if (r.algorithm === 'Decision Tree') {
+    if (r.feature_importance && r.feature_importance.length) {
+      h += '<p style="font-weight:600;font-size:.88rem;margin-top:8px">Feature Importance:</p><table><tr><th>Feature</th><th>Importance</th></tr>';
+      r.feature_importance.forEach(fi => {
+        const bar = `<div style="background:#2563eb;height:8px;border-radius:3px;width:${fi.importance*100}%;min-width:2px"></div>`;
+        h += `<tr><td>${fi.feature}</td><td>${fi.importance} ${bar}</td></tr>`;
+      });
+      h += '</table>';
+    }
+    if (r.splits && r.splits.length) {
+      h += '<p style="font-weight:600;font-size:.88rem;margin-top:8px">Key Splits:</p><table><tr><th>Feature</th><th>Threshold</th><th>Gini</th></tr>';
+      r.splits.forEach(s => { h += `<tr><td>${s.feature}</td><td>${s.threshold}</td><td>${s.gini}</td></tr>`; });
+      h += '</table>';
+    }
+  }
+
+    if (r.algorithm === 'Logistic Regression') {
+    h += `<div class="formula">${r.formula || ''}</div>`;
+    /* h += `<p style="font-size:.85rem;margin:4px 0">Intercept β₀ = ${r.intercept}</p>`;
+    if (r.coefficients && r.coefficients.length) {
+      h += '<table><tr><th>Feature</th><th>β</th><th>OR (e<sup>β</sup>)</th><th>Direction</th></tr>';
+      r.coefficients.forEach(c => {
+        const tagCls = c.direction === '正' ? 'tag-pos' : c.direction === '负' ? 'tag-neg' : 'tag-none';
+        h += `<tr><td>${c.feature}</td><td>${c.beta}</td><td>${c.OR}</td><td><span class="tag ${tagCls}">${c.direction}</span></td></tr>`;
+      });
+      h += '</table>';
+    } */
+  }
+
+    if (r.algorithm === 'KNN') {
+    h += `<p style="font-size:.88rem">K = ${r.k} &nbsp;|&nbsp; Distance: ${r.distance_metric}</p>`;
+    h += `<p style="font-size:.84rem;color:var(--muted)">${r.note || ''}</p>`;
+  }
+
+    if (r.algorithm === 'Naive Bayes') {
+    if (r.priors && r.priors.length) {
+      h += '<p style="font-weight:600;font-size:.88rem;margin-top:8px">Prior Probabilities:</p><table><tr><th>Class</th><th>Prior P(Y)</th></tr>';
+      r.priors.forEach(p => { h += `<tr><td>${p.class}</td><td>${p.prior}</td></tr>`; });
+      h += '</table>';
+    }
+  }
+
+    if (r.algorithm === 'Association Rules') {
+    if (r.rules && r.rules.length) {
+      h += '<table><tr><th>Antecedent</th><th>→</th><th>Consequent</th><th>Support</th><th>Confidence</th><th>Lift</th></tr>';
+      r.rules.forEach(ru => {
+        h += `<tr><td>${ru.antecedent}</td><td style="text-align:center">→</td><td>${ru.consequent}</td><td>${ru.support}</td><td>${ru.confidence}</td><td>${ru.lift}</td></tr>`;
+      });
+      h += '</table>';
+    } else {
+      h += `<p style="color:var(--muted);font-size:.88rem">${r.note || '未找到关联规则'}</p>`;
+    }
+  }
+
+  h += '</div>';
+  return h;
+}
+
+$('#download-btn').addEventListener('click', () => {
+  if (REPORT_FILE) window.location.href = `/download/${REPORT_FILE}`;
+});
+
+const qrBanner = $('#qr-banner');
+const qrClose = $('#qr-close');
+if (qrBanner && qrClose) {
+  qrClose.addEventListener('click', () => {
+    qrBanner.classList.add('closed');
+  });
+}
+</script>
+</body>
+</html>
